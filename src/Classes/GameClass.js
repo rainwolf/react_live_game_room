@@ -1428,6 +1428,8 @@ export class Game {
    };
 
    #detectKeryoPoof = (i, j, myColor) => {
+      // #detectPoof has already counted the placed stone if it poofed there
+      const alreadyPoofed = this.abstractBoard[i][j] === 0;
       let opponentColor = 1 + (myColor % 2);
       let poofed = false;
       if (((i - 3) > -1) && ((i + 1) < 19)) { // left
@@ -1565,7 +1567,7 @@ export class Game {
          }
       }
 
-      if (poofed) {
+      if (poofed && !alreadyPoofed) {
          this.captures[myColor] += 1;
       }
 
