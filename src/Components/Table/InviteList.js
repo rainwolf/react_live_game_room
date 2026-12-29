@@ -50,13 +50,13 @@ function UnconnectedInviteList(props) {
       selectHandler(name);
    };
 
-   const playerList = Object.keys(players).map((name, i) => {
+   const playerList = Object.keys(players).map((name) => {
       const player = users[name];
       if (!player) {
          return undefined;
       }
       return (
-         <ListItem key={i}>
+         <ListItem key={name}>
             <Radio checked={name === selected} onChange={() => pick(name)}/>
             <ListItemAvatar>
                <Avatar alt={name} src={player.avatar}/>

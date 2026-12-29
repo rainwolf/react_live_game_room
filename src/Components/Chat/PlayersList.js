@@ -58,7 +58,7 @@ function UnconnectedPlayersList(props) {
 
    return (
       <List className={classes.root} dense={true}>
-         {players.map((name, i) => {
+         {players.map((name) => {
             if ('game server' === name) {
                return undefined;
             }
@@ -67,7 +67,7 @@ function UnconnectedPlayersList(props) {
                return undefined;
             }
             return (
-               <ListItem key={i}>
+               <ListItem key={name}>
                   <ListItemAvatar onClick={() => {
                      if (name !== me) {
                         mute(name);
