@@ -32,6 +32,8 @@ beforeEach(() => {
    report = (entries) => window.testReport(entries);
    Element.prototype.animate = vi.fn();
    Element.prototype.getBoundingClientRect = () => ({width: 80, height: 18});
+   Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {configurable: true, get: () => 80});
+   Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {configurable: true, get: () => 18});
    container = document.createElement('div');
    document.body.appendChild(container);
    root = createRoot(container);
@@ -73,6 +75,27 @@ describe('name effects', () => {
       render(new User(player('aaron', 0)), ann.newInstance());
       expect([...window.testWatched]).toEqual([el]);
       expect(layers()).toBe(0);
+   });
+
+   test('is drawn full size while its container is still growing in', () => {
+      Element.prototype.getBoundingClientRect = () => ({width: 60, height: 10});
+      render(new User(player('ann', 1)));
+      const [el] = window.testWatched;
+      see(el, true);
+      expect(el.querySelector('[aria-hidden]').style.width).toBe('80px');
+      expect(el.querySelector('[aria-hidden]').style.lineHeight).toBe('18px');
+   });
+
+   test('someone else taking a seat plays, and nothing of the previous name is left', () => {
+      const seat = (u) => act(() => root.render(<div key="seat">{u.userhtml}</div>));
+      seat(new User(player('ann', 1)));
+      const [el] = window.testWatched;
+      see(el, true);
+      seat(new User(player('bob', 1)));
+      expect(layers()).toBe(0);
+      see(el, true);
+      expect(layers()).toBe(1);
+      expect(el.firstChild.textContent).toBe('bob');
    });
 
    test('leaving the room mid-effect stops watching', () => {

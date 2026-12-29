@@ -162,9 +162,18 @@ function comet(p) {
    return FLY + FADE + 500;
 }
 
+/** The element's size before any CSS scaling: a live room message grows in while its name plays. */
+function size(el) {
+   const r = el.getBoundingClientRect();
+   return {
+      width: Math.abs(r.width - el.offsetWidth) < 1 ? r.width : el.offsetWidth,
+      height: Math.abs(r.height - el.offsetHeight) < 1 ? r.height : el.offsetHeight
+   };
+}
+
 /** Plays the effect once over the element's own text, which stays in place (transparent) for links and screen readers. */
 function play(el, id) {
-   const effect = EFFECTS[id], box = el.getBoundingClientRect(), name = el.textContent;
+   const effect = EFFECTS[id], box = size(el), name = el.textContent;
    if (!effect || !el.animate || !box.width || !name) {
       return () => {};
    }
@@ -215,7 +224,16 @@ function onVisibility(entries) {
    });
 }
 
-/** Plays effect id on el every time it comes into view. Returns a function that ends it. */
+function unwatch(el) {
+   const w = watched.get(el);
+   if (w) {
+      observer.unobserve(el);
+      watched.delete(el);
+      w.stop();
+   }
+}
+
+/** Plays effect id on el every time it comes into view; calling it again starts over. Returns a function that ends it. */
 export function watch(el, id) {
    if (!EFFECTS[id] || typeof IntersectionObserver === 'undefined') {
       return () => {};
@@ -223,14 +241,8 @@ export function watch(el, id) {
    if (!observer) {
       observer = new IntersectionObserver(onVisibility, {threshold: [0, .6]});
    }
+   unwatch(el);
    watched.set(el, {id, seen: false, stop: () => {}});
    observer.observe(el);
-   return () => {
-      const w = watched.get(el);
-      observer.unobserve(el);
-      watched.delete(el);
-      if (w) {
-         w.stop();
-      }
-   };
+   return () => unwatch(el);
 }
