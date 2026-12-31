@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// When a name plays: on coming into view, not on a redraw, never with reduced motion or
+// When a name plays: on coming into view, not on a redraw, never with reduced motion (unless chosen) or
 // without an effect id. The drawing itself needs a real browser.
 import React, {act} from 'react';
 import {createRoot} from 'react-dom/client';
@@ -17,6 +17,8 @@ beforeEach(() => {
    global.IS_REACT_ACT_ENVIRONMENT = true;
    vi.useFakeTimers();
    reduced = false;
+   const stored = {};
+   global.localStorage = {getItem: (k) => stored[k] ?? null, setItem: (k, v) => (stored[k] = v)};
    window.matchMedia = () => ({matches: reduced});
    global.IntersectionObserver = class {
       constructor(cb) {
@@ -105,6 +107,53 @@ describe('name effects', () => {
       render();
       expect(window.testWatched.size).toBe(0);
       expect(el.querySelector('[aria-hidden]')).toBe(null);
+   });
+
+   test('plays despite reduced motion once chosen in the preferences', () => {
+      reduced = true;
+      localStorage.setItem('nameEffectsMotion', '1');
+      render(new User(player('ann', 1)));
+      see([...window.testWatched][0], true);
+      expect(layers()).toBe(1);
+   });
+
+   test('plays again when the window regains focus, only for names on screen', () => {
+      render(new User(player('ann', 1)), new User(player('bob', 1)));
+      const [ann] = window.testWatched;
+      see(ann, true);
+      window.dispatchEvent(new Event('focus'));
+      expect(layers()).toBe(1); // still playing: not started twice
+      act(() => vi.advanceTimersByTime(3000));
+      expect(layers()).toBe(0);
+      window.dispatchEvent(new Event('focus'));
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(layers()).toBe(1);
+      see(ann, false);
+      window.dispatchEvent(new Event('focus'));
+      expect(layers()).toBe(0);
+   });
+
+   test('leaving the tab ends a running effect and coming back starts it over', () => {
+      let hidden = true;
+      Object.defineProperty(document, 'hidden', {configurable: true, get: () => hidden});
+      render(new User(player('ann', 1)));
+      const [el] = window.testWatched;
+      see(el, true);
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(layers()).toBe(0);
+      expect(el.style.color).not.toBe('transparent');
+      hidden = false;
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(layers()).toBe(1);
+      delete document.hidden;
+   });
+
+   test('focus plays nothing with reduced motion', () => {
+      reduced = true;
+      render(new User(player('ann', 1)));
+      see([...window.testWatched][0], true);
+      window.dispatchEvent(new Event('focus'));
+      expect(layers()).toBe(0);
    });
 
    test('plain name with reduced motion, without an effect, and from an older server', () => {

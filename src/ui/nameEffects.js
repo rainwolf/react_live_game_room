@@ -1,12 +1,15 @@
 /*
  * Animated player names: each effect plays once when the name comes into view, and again after it left and came back.
- * People who ask their device for less motion see the plain name.
+ * It also plays when the reader comes back to the window or tab.
+ * People who ask their device for less motion see the plain name, unless they ticked the box in their preferences.
  * Same code in pente.org/dsg_src/httpdocs/res/nameEffects.js: change both.
  */
 const REDUCED = '(prefers-reduced-motion: reduce)';
+const MOTION_KEY = 'nameEffectsMotion'; // localStorage, '1' = play despite REDUCED
 // ids are org.pente.gameServer.core.NameEffect on the server
 const EFFECTS = {1: gleam, 2: comet, 3: five, 4: drop, 5: sparkle, 6: wave};
 const watched = new WeakMap(); // element -> {id, seen, stop}
+const inView = new Set(); // the watched elements on screen
 let observer = null;
 
 function mix(a, b, f) {
@@ -202,7 +205,32 @@ function play(el, id) {
       el.style.position = old.position;
    };
    timer = setTimeout(stop, effect(p));
+   stop.layer = layer;
    return stop;
+}
+
+function motionChosen() {
+   try {
+      return localStorage.getItem(MOTION_KEY) === '1';
+   } catch (e) {
+      return false; // storage is blocked
+   }
+}
+
+function begin(el, w) {
+   if (!window.matchMedia(REDUCED).matches || motionChosen()) {
+      w.stop = play(el, w.id);
+   }
+}
+
+/** Plays every name on screen again, except one that is still playing: focus and visibilitychange come together. */
+function replay() {
+   inView.forEach((el) => {
+      const w = watched.get(el);
+      if (!w.stop.layer || !w.stop.layer.isConnected) {
+         begin(el, w);
+      }
+   });
 }
 
 function onVisibility(entries) {
@@ -213,13 +241,13 @@ function onVisibility(entries) {
       }
       if (!e.isIntersecting) {
          w.seen = false;
+         inView.delete(e.target);
          w.stop();
          w.stop = () => {};
       } else if (e.intersectionRatio >= .6 && !w.seen) {
          w.seen = true;
-         if (!window.matchMedia(REDUCED).matches) {
-            w.stop = play(e.target, w.id);
-         }
+         inView.add(e.target);
+         begin(e.target, w);
       }
    });
 }
@@ -229,6 +257,7 @@ function unwatch(el) {
    if (w) {
       observer.unobserve(el);
       watched.delete(el);
+      inView.delete(el);
       w.stop();
    }
 }
@@ -240,6 +269,14 @@ export function watch(el, id) {
    }
    if (!observer) {
       observer = new IntersectionObserver(onVisibility, {threshold: [0, .6]});
+      window.addEventListener('focus', replay);
+      document.addEventListener('visibilitychange', () => {
+         if (document.hidden) {
+            inView.forEach((el) => watched.get(el).stop()); // so that coming back halfway starts over
+         } else {
+            replay();
+         }
+      });
    }
    unwatch(el);
    watched.set(el, {id, seen: false, stop: () => {}});
