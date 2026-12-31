@@ -43,6 +43,7 @@ import ratings_green from '../resources/images/ratings_green.gif'
 import ratings_blue from '../resources/images/ratings_blue.gif'
 import ratings_yellow from '../resources/images/ratings_yellow.gif'
 import ratings_red from '../resources/images/ratings_red.gif'
+import NameEffect from '../Components/NameEffect';
 
 
 const server = "https://www.pente.org";
@@ -53,6 +54,7 @@ class User {
       this.game_ratings = {};
       this.subscriber = 0;
       this.name_color = 0;
+      this.name_effect = 0;
       this.crown = 0;
       if (userdata) {
          this.updateUser(userdata);
@@ -65,6 +67,7 @@ class User {
       newUser.game_ratings = this.game_ratings;
       newUser.subscriber = this.subscriber;
       newUser.name_color = this.name_color;
+      newUser.name_effect = this.name_effect;
       newUser.crown = this.crown;
       newUser.muted = this.muted;
       newUser.userhtml = newUser.user_html();
@@ -74,6 +77,8 @@ class User {
 
    updateUser = (userdata) => {
       this.subscriber = userdata.subscriberLevel > 0;
+      // 0 from the server without a subscription that includes it; absent on an older server
+      this.name_effect = userdata.nameEffect || 0;
       if (this.subscriber) {
          this.name_color = userdata.nameColor.value;
       }
@@ -207,7 +212,7 @@ class User {
             <a href={server + "/gameServer/profile?viewName=" + this.name} target="_blank" rel="noopener noreferrer">
                 {this.subscriber ? (
                    <span style={{fontWeight: 'bold', color: '#' + this.#rgb2hex(this.name_color)}}>
-                        {this.name}
+                        {this.name_effect ? <NameEffect effect={this.name_effect}>{this.name}</NameEffect> : this.name}
                     </span>) : this.name
                 }
             </a> &nbsp;

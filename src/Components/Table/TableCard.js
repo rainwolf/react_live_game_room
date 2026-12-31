@@ -106,8 +106,8 @@ const TableCard = (props) => {
 
             {table.watching().length > 0 &&
                <Typography component="p">
-                  watching: {table.watching().map((player, i) => users[player] ? (
-                  <span key={i}>{users[player].userhtml}, </span>) : "")}
+                  watching: {table.watching().map((player) => users[player] ? (
+                  <span key={player}>{users[player].userhtml}, </span>) : "")}
                </Typography>
             }
          </CardContent>
