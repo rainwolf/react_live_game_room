@@ -2,7 +2,7 @@
  * Animated player names: each effect plays once when the name comes into view, and again after it left and came back.
  * It also plays when the reader comes back to the window or tab.
  * People who ask their device for less motion see the plain name, unless they ticked the box in their preferences.
- * Same code in pente.org/dsg_src/httpdocs/res/nameEffects.js: change both.
+ * Same code in pente.org/dsg_src/httpdocs/gameServer/js/nameEffects.js: change both.
  */
 const REDUCED = '(prefers-reduced-motion: reduce)';
 const MOTION_KEY = 'nameEffectsMotion'; // localStorage, '1' = play despite REDUCED
